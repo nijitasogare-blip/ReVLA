@@ -128,6 +128,30 @@ def apply(mode, output, corrector):
         return out, row
 
 
+def proposal(x, corrector):
+    """Shared FP32 proposal and gate scores; no write to policy state."""
+    import torch
+
+    with torch.no_grad(), torch.autocast(device_type=x.device.type, enabled=False):
+        x = x.float()
+        require(x.ndim == 3 and x.shape[0] == 1 and x.numel() > 0, "expected [1,N,D]")
+        g = corrector(x.clone())
+        require(
+            torch.is_tensor(g)
+            and g.shape == x.shape
+            and g.is_floating_point()
+            and g.device == x.device,
+            "candidate mismatch",
+        )
+        d = g.float() - x
+        token = (d.square().sum(-1) / x.square().sum(-1).clamp_min(1e-12)).sqrt().mean().item()
+        pooled = (
+            d.mean(1).square().sum(-1).sqrt() / x.mean(1).square().sum(-1).clamp_min(1e-12).sqrt()
+        ).item()
+        require(finite(token) and finite(pooled), "nonfinite scores")
+        return d, token, pooled
+
+
 @contextmanager
 def projector_bridge(projector, mode, corrector, capture):
     """Optional torch bridge. capture(output_before, output_after, record) consumes tensors now.
@@ -155,24 +179,7 @@ def projector_bridge(projector, mode, corrector, capture):
                 capture(output, output, off_record())
                 return None
             x = output.float()
-            g = corrector(x.clone())
-            require(
-                torch.is_tensor(g)
-                and g.shape == x.shape
-                and g.is_floating_point()
-                and g.device == x.device,
-                "candidate mismatch",
-            )
-            d = g.float() - x
-            token = float(
-                (d.square().sum(-1) / x.square().sum(-1).clamp_min(1e-12)).sqrt().mean().item()
-            )
-            pooled = float(
-                (
-                    d.mean(1).square().sum(-1).sqrt()
-                    / x.mean(1).square().sum(-1).clamp_min(1e-12).sqrt()
-                ).item()
-            )
+            d, token, pooled = proposal(x, corrector)
             decision = mode.decision(token, pooled)
             out = (x + d).to(output.dtype) if decision == "apply" else output
             scale = x.norm().clamp_min(1e-6)

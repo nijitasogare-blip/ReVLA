@@ -1,0 +1,34 @@
+{
+  "libero_spatial": {
+    "base": "../checkpoints/spatial/base",
+    "action_head": "../checkpoints/spatial/action_head.pt",
+    "proprio": "../checkpoints/spatial/proprio_projector.pt",
+    "statistics": "../checkpoints/spatial/dataset_statistics.json",
+    "unnorm_key": "libero_spatial_no_noops",
+    "corrector": "../checkpoints/spatial/corrector.safetensors"
+  },
+  "libero_object": {
+    "base": "../checkpoints/object/base",
+    "action_head": "../checkpoints/object/action_head.pt",
+    "proprio": "../checkpoints/object/proprio_projector.pt",
+    "statistics": "../checkpoints/object/dataset_statistics.json",
+    "unnorm_key": "libero_object_no_noops",
+    "corrector": "../checkpoints/object/corrector.safetensors"
+  },
+  "libero_goal": {
+    "base": "../checkpoints/goal/base",
+    "action_head": "../checkpoints/goal/action_head.pt",
+    "proprio": "../checkpoints/goal/proprio_projector.pt",
+    "statistics": "../checkpoints/goal/dataset_statistics.json",
+    "unnorm_key": "libero_goal_no_noops",
+    "corrector": "../checkpoints/goal/corrector.safetensors"
+  },
+  "libero_10": {
+    "base": "../checkpoints/long/base",
+    "action_head": "../checkpoints/long/action_head.pt",
+    "proprio": "../checkpoints/long/proprio_projector.pt",
+    "statistics": "../checkpoints/long/dataset_statistics.json",
+    "unnorm_key": "libero_10_no_noops",
+    "corrector": "../checkpoints/long/corrector.safetensors"
+  }
+}

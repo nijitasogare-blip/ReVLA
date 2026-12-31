@@ -1,11 +1,11 @@
-"""Clean-only, dependency-injected Object evaluation boundary. No simulator or weight loader."""
+"""Dependency-injected LIBERO episode loop. No simulator imports or weight loading."""
 
 from contextlib import closing
 
 import numpy as np
 import torch
 
-from .episode import Episode
+from .episode import HORIZONS, Episode
 from .intervention import actions, digest, fingerprint, projector_bridge, require
 
 
@@ -132,7 +132,28 @@ def query(
     return commands
 
 
-def clean_episode(
+def clean_episode(**kwargs):
+    """Backward-compatible entry point that rejects non-clean conditions."""
+    require(kwargs["spec"].scene == "clean", "clean adapter only")
+    return run_episode(**kwargs)
+
+
+def scene_view(obs, scene):
+    """Fixed simulation benchmark condition on both raw views, before OFT preprocessing."""
+    if scene == "clean":
+        return obs
+    require(scene in ("255", "200"), "unknown condition")
+    view = dict(obs)
+    for key in ("agentview_image", "robot0_eye_in_hand_image"):
+        image = np.asarray(obs[key])
+        require(image.shape == (256, 256, 3) and image.dtype == np.uint8, "expected raw RGB views")
+        view[key] = image.copy()
+        # 10% of side length, rounded to 26 pixels. Never change simulator buffers.
+        view[key][115:141, 115:141, :] = int(scene)
+    return view
+
+
+def run_episode(
     *,
     api,
     cfg,
@@ -152,17 +173,17 @@ def clean_episode(
     snapshot=None,
     archive=None,
 ):
-    """Run one clean call chain using supplied objects. Owns a fresh env; raises on any error.
+    """Run one simulation episode. Owns a fresh environment; raises on any error.
     Caller owns trusted model/config approval, task binding, walltime, logging and resource guards.
     """
-    require(spec.scene == "clean" and not getattr(cfg, "trigger", False), "clean adapter only")
+    require(not getattr(cfg, "trigger", False), "external scene transforms must be off")
     require(
         archive is None or (spec.arm == "A" and snapshot is None), "archive only a clean anchor"
     )
     require(
-        cfg.task_suite_name == "libero_object"
+        cfg.task_suite_name == spec.suite
         and cfg.model_family == "openvla"
-        and cfg.unnorm_key == "libero_object_no_noops",
+        and cfg.unnorm_key in (spec.suite, spec.suite + "_no_noops"),
         "unexpected suite or unnormalization",
     )
     require(
@@ -211,16 +232,16 @@ def clean_episode(
             observed_init=fingerprint(initial),
             observed_model=loaded_model_hash,
             observed_corrector=loaded_corrector_hash,
-            actual_scene="clean",
+            actual_scene=spec.scene,
         )
         steps = calls = env_steps = 0
         for _ in range(cfg.num_steps_wait):
             obs, _, done, _ = env.step(api.get_libero_dummy_action(cfg.model_family))
             env_steps += 1
             require(not done, "unexpected termination during wait")
-        while steps < 280:
-            prepared, _ = api.prepare_observation(obs, 224)
+        while steps < HORIZONS[spec.suite]:
             if steps % 8 == 0:
+                prepared, _ = api.prepare_observation(scene_view(obs, spec.scene), 224)
                 if archive is not None:
                     archive.begin(calls, prepared, description)
                 commands = query(

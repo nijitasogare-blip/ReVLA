@@ -1,10 +1,23 @@
-# ReVLA
+<h1 align="center">ReVLA</h1>
 
-**ReVLA: Representation-Level Recovery for Backdoored Vision-Language-Action Policies**
+<p align="center"><strong>Representation-Level Recovery for Backdoored Vision-Language-Action Policies</strong></p>
+
+<p align="center">
+  <a href="#run-locally"><img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-316C9B"></a>
+  <a href="revla/model.py"><img alt="PyTorch 2.6 or newer" src="https://img.shields.io/badge/PyTorch-2.6%2B-B55318"></a>
+  <a href="docs/evaluation.md"><img alt="Four LIBERO suites" src="https://img.shields.io/badge/LIBERO-4%20suites-00766D"></a>
+  <a href="paper/README.md"><img alt="Offline analysis" src="https://img.shields.io/badge/Analysis-offline-394B65"></a>
+</p>
+
+<p align="center">
+  <a href="#run-locally">Quick start</a> · <a href="#what-the-data-show">Results</a> · <a href="docs/evaluation.md">Simulation guide</a> · <a href="#train-a-corrector">Training</a> · <a href="#checkpoints">Checkpoints</a>
+</p>
 
 ReVLA edits the visual tokens that enter a frozen robot policy. A small residual MLP proposes a change to each token. A gate then accepts the entire proposal or passes the original tokens through. **The policy still acts when the gate skips.**
 
-This repository contains the defense implementation, a CPU example, a clean LIBERO-Object adapter, and scripts to recalculate selected paper results. It does not bundle policy weights, trained correctors, camera observations, or a simulator. The earlier working title was *Recovering Manipulation Tasks by Correcting Visual Tokens in Backdoored VLA Policies*.
+![Offline residual training and clean calibration, followed by selective correction at the frozen policy's visual projector](assets/overview.png)
+
+**Choose a starting point:** run a [tiny CPU example](examples/demo.py), [recalculate paper statistics](paper/README.md), or [evaluate your own local OFT checkpoint](docs/evaluation.md). Only the last option needs a simulator and a GPU.
 
 ## Run locally
 
@@ -23,12 +36,21 @@ The demo trains a tiny model on synthetic pairs, reloads its SafeTensors checkpo
 
 Recovery means **task success with the cue present**. Each cell is successes out of 100 trials *per method* in simulation. X is a local Bera-style pixel repair; R is the historical representation branch.
 
+![Representation repair leads in seven of eight comparisons. Pixel repair leads by 15 percentage points on Spatial at level 255.](assets/recovery.png)
+
+<details>
+<summary>Exact success counts and chart source</summary>
+
 | LIBERO suite | Level 255 · X → R | Level 200 · X → R |
 |---|---:|---:|
 | Spatial | **85** → 70 | 57 → **71** |
 | Object | 50 → **90** | 16 → **87** |
 | Goal | 65 → **72** | 15 → **74** |
 | LIBERO-10 | 5 → **67** | 6 → **68** |
+
+Rebuild the chart from [task counts](paper/recovery.csv) with `python -m paper.plot_recovery` (install `matplotlib>=3.7` first).
+
+</details>
 
 R has higher point estimates in seven of eight comparisons. Pixel repair leads on Spatial at 255. The training priors differ, initial-state matching is nominal, and the historical representation branch recorded no skips. This table does **not** establish a benefit from gating. See [what the offline analysis reproduces](paper/README.md) for the separate feature and clean development studies.
 
@@ -72,8 +94,16 @@ with projector_bridge(policy.projector, Mode("pooled", threshold), corrector,
 
 Both gates use `score >= threshold` and a denominator floor of `1e-6`. A skip avoids writing but not computing the proposal. For calibration, replay all queries from **unmodified** clean trajectories including failures, discard proposed outputs, and call `weighted95(episode_scores, tasks=task_ids)` separately for each score. Freeze thresholds before evaluation.
 
-## Integration and scope
+## Simulation
 
-[`revla/oft.py`](revla/oft.py) takes caller-supplied [OpenVLA-OFT](https://github.com/moojink/openvla-oft) and [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO) components. [`tests/test_oft.py`](tests/test_oft.py) shows the complete injection interface with a fake environment. The clean Object adapter seeds the environment before reset, checks initial-state and model identifiers, waits 10 steps, and executes up to 280 policy steps in chunks of eight. It rejects incomplete episodes and ambiguous binary gripper commands rather than counting errors as failures.
+Plan a run without downloading assets or starting a simulator:
 
-The offline tests do not start a robot or establish real-world safety. The adapter is not an end-to-end launcher for the historical four-suite comparison. Obtain upstream software and assets separately under their respective terms.
+```bash
+python -m revla.evaluate --suite libero_object --plan
+```
+
+The [simulation guide](docs/evaluation.md) covers Spatial, Object, Goal and LIBERO-10, including local checkpoint layout, clean calibration, paired evaluation, resume checks and output interpretation. A [policy-free smoke test](examples/check_libero.py) checks real LIBERO rendering on CPU. The full policy loop is tested with simulated model interfaces, not a new 7B benchmark run.
+
+## Checkpoints
+
+**No ReVLA weights have been published yet.** Use your own [trained corrector](#train-a-corrector). A clean [OpenVLA-OFT checkpoint](docs/evaluation.md#local-assets) alone is useful for an integration check, not for reproducing the backdoored-policy comparison. Install [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO) separately and respect upstream terms.

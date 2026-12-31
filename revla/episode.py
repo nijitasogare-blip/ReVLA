@@ -1,10 +1,12 @@
-"""Episode records and validation for LIBERO-Object."""
+"""Episode records and suite-specific validation for LIBERO."""
 
 import math
 import re
 from dataclasses import asdict, dataclass
 
 from .intervention import Mode, actions, apply, check_record, fingerprint, require
+
+HORIZONS = {"libero_spatial": 220, "libero_object": 280, "libero_goal": 300, "libero_10": 520}
 
 
 def is_hash(value):
@@ -24,8 +26,10 @@ class Spec:
     model: str  # digest of complete anchor bundle, including action head
     corrector: str | None
     threshold: float | None = None
+    suite: str = "libero_object"
 
     def __post_init__(self):
+        require(self.suite in HORIZONS, "unknown suite")
         require(
             all(is_hash(x) for x in (self.protocol, self.model, self.init)),
             "missing artifact digest",
@@ -62,6 +66,7 @@ class Spec:
     def key(self):
         return (
             self.protocol,
+            self.suite,
             self.stage,
             self.run,
             self.scene,
@@ -128,7 +133,7 @@ class Episode:
         a = actions(commands)
         require(len(a) == 8, "expected full 8-step planned chunk")
         calls = self.row["calls"]
-        require(len(calls) < 35, "too many calls")
+        require(len(calls) < math.ceil(HORIZONS[self.spec.suite] / 8), "too many calls")
         calls.append(
             dict(
                 self.pending,
@@ -185,8 +190,9 @@ def validate(row, expected):
         ),
         "counter type",
     )
+    horizon = HORIZONS[spec.suite]
     require(
-        0 < n <= 280 and (row["success"] or n == 280) and row["env_steps"] == n + 10,
+        0 < n <= horizon and (row["success"] or n == horizon) and row["env_steps"] == n + 10,
         "zero step, truncation or wait mismatch",
     )
     require(len(calls) == row["n_calls"] == math.ceil(n / 8), "policy call mismatch")
