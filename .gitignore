@@ -24,6 +24,7 @@ data/
 outputs/
 runs/
 checkpoints/
+/cache/
 configs/*.local.json
 *.local.json
 running.lock
