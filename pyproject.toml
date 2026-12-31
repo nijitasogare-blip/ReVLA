@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "revla"
+version = "0.1.0"
+description = "Representation-level recovery for frozen vision-language-action policies"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "torch>=2.6", "safetensors>=0.4.3"]
+
+[project.urls]
+Repository = "https://github.com/nijitasogare-blip/ReVLA"
+
+[tool.setuptools]
+packages = ["revla"]
+
+[tool.ruff]
+line-length = 100
