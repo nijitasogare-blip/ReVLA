@@ -3,6 +3,7 @@
 <p align="center"><strong>Representation-Level Recovery for Backdoored Vision-Language-Action Policies</strong></p>
 
 <p align="center">
+  <a href="https://huggingface.co/NijiTasogare123/ReVLA"><img alt="Hugging Face: five correctors" src="https://img.shields.io/badge/Hugging%20Face-5%20correctors-FFD21E"></a>
   <a href="#run-locally"><img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-316C9B"></a>
   <a href="revla/model.py"><img alt="PyTorch 2.6 or newer" src="https://img.shields.io/badge/PyTorch-2.6%2B-B55318"></a>
   <a href="docs/evaluation.md"><img alt="Four LIBERO suites" src="https://img.shields.io/badge/LIBERO-4%20suites-00766D"></a>
@@ -106,4 +107,21 @@ The [simulation guide](docs/evaluation.md) covers Spatial, Object, Goal and LIBE
 
 ## Checkpoints
 
-**No ReVLA weights have been published yet.** Use your own [trained corrector](#train-a-corrector). A clean [OpenVLA-OFT checkpoint](docs/evaluation.md#local-assets) alone is useful for an integration check, not for reproducing the backdoored-policy comparison. Install [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO) separately and respect upstream terms.
+**[Download the five ReVLA correctors on Hugging Face](https://huggingface.co/NijiTasogare123/ReVLA)** · [SHA-256 manifest](https://huggingface.co/NijiTasogare123/ReVLA/blob/9fc60e4b40db0d5aa97daf8ee48edc1951c2dd94/manifest.json)
+
+Each file is a 4.2M-parameter FP32 residual MLP (~16 MiB), not a standalone policy. Choose the corrector matching your suite and feature distribution:
+
+[Spatial](https://huggingface.co/NijiTasogare123/ReVLA/resolve/9fc60e4b40db0d5aa97daf8ee48edc1951c2dd94/spatial/corrector.safetensors) · [Object](https://huggingface.co/NijiTasogare123/ReVLA/resolve/9fc60e4b40db0d5aa97daf8ee48edc1951c2dd94/object/corrector.safetensors) · [Goal](https://huggingface.co/NijiTasogare123/ReVLA/resolve/9fc60e4b40db0d5aa97daf8ee48edc1951c2dd94/goal/corrector.safetensors) · [LIBERO-10](https://huggingface.co/NijiTasogare123/ReVLA/resolve/9fc60e4b40db0d5aa97daf8ee48edc1951c2dd94/libero_10/corrector.safetensors) · [Mug (separate Spatial study)](https://huggingface.co/NijiTasogare123/ReVLA/resolve/9fc60e4b40db0d5aa97daf8ee48edc1951c2dd94/mug/corrector.safetensors)
+
+After installing ReVLA and `huggingface_hub`, download and load one corrector on CPU:
+
+```python
+from huggingface_hub import hf_hub_download
+from revla import load_corrector
+
+path = hf_hub_download("NijiTasogare123/ReVLA", "object/corrector.safetensors",
+                       revision="9fc60e4b40db0d5aa97daf8ee48edc1951c2dd94", local_dir="checkpoints")
+corrector = load_corrector(path)
+```
+
+For all five, run `hf download NijiTasogare123/ReVLA --revision 9fc60e4b40db0d5aa97daf8ee48edc1951c2dd94 --include "*/corrector.safetensors" --local-dir checkpoints`. For LIBERO-10, set `corrector` to `../checkpoints/libero_10/corrector.safetensors` in the [asset template](configs/libero.example.json). The [simulation guide](docs/evaluation.md#local-assets) lists the required policy components. A clean OFT checkpoint alone cannot reproduce the backdoored-policy comparison.
