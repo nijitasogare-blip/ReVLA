@@ -3,6 +3,7 @@
 <p align="center"><strong>Representation-Level Recovery for Backdoored Vision-Language-Action Policies</strong></p>
 
 <p align="center">
+  <a href="#license"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-2F6F57"></a>
   <a href="https://huggingface.co/NijiTasogare123/ReVLA"><img alt="Hugging Face: five correctors" src="https://img.shields.io/badge/Hugging%20Face-5%20correctors-FFD21E"></a>
   <a href="#run-locally"><img alt="Python 3.10 or newer" src="https://img.shields.io/badge/Python-3.10%2B-316C9B"></a>
   <a href="revla/model.py"><img alt="PyTorch 2.6 or newer" src="https://img.shields.io/badge/PyTorch-2.6%2B-B55318"></a>
@@ -125,3 +126,9 @@ corrector = load_corrector(path)
 ```
 
 For all five, run `hf download NijiTasogare123/ReVLA --revision 9fc60e4b40db0d5aa97daf8ee48edc1951c2dd94 --include "*/corrector.safetensors" --local-dir checkpoints`. For LIBERO-10, set `corrector` to `../checkpoints/libero_10/corrector.safetensors` in the [asset template](configs/libero.example.json). The [simulation guide](docs/evaluation.md#local-assets) lists the required policy components. A clean OFT checkpoint alone cannot reproduce the backdoored-policy comparison.
+
+## License
+
+Copyright © 2026 ReVLA Contributors. The original ReVLA software, including scripts, tests, configuration examples and software documentation, is available under the [MIT License](LICENSE). We also grant the same MIT license for the five standalone ReVLA corrector weight files identified in the [release manifest](https://huggingface.co/NijiTasogare123/ReVLA/blob/9fc60e4b40db0d5aa97daf8ee48edc1951c2dd94/manifest.json). For those files, “Software” includes the corrector parameters.
+
+This grant excludes the paper, figures, experimental data and third-party materials. It does not license any underlying policy or dataset. See [scope and third-party notices](THIRD_PARTY_NOTICES.md).
